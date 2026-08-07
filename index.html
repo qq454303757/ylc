@@ -1,0 +1,945 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>不动产运维故障检索知识库</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+            font-family: "Microsoft Yahei", sans-serif;
+        }
+        body {
+            background: #f0f2f5;
+            color: #333;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+        }
+        .header {
+            background: #fff;
+            padding: 20px 24px;
+            border-radius: 10px;
+            margin-bottom: 16px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.06);
+        }
+        .header h1 {
+            font-size: 22px;
+            color: #1d4ed8;
+            margin-bottom: 14px;
+        }
+        .search-bar {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 10px;
+        }
+        #searchInput {
+            flex: 1;
+            padding: 10px 14px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 15px;
+            outline: none;
+        }
+        #searchInput:focus {
+            border-color: #1d4ed8;
+        }
+        .btn {
+            padding: 10px 18px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: 0.2s;
+        }
+        .btn-primary {
+            background: #1d4ed8;
+            color: #fff;
+        }
+        .btn-primary:hover {
+            background: #1e40af;
+        }
+        .btn-success {
+            background: #10b981;
+            color: #fff;
+        }
+        .btn-success:hover {
+            background: #059669;
+        }
+        .btn-edit {
+            background: #10b981;
+            color: #fff;
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+        .btn-delete {
+            background: #ef4444;
+            color: #fff;
+            padding: 6px 12px;
+            font-size: 13px;
+        }
+        .btn-sm {
+            padding: 4px 10px;
+            font-size: 12px;
+            border-radius: 4px;
+        }
+        .category-bar {
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            margin-top: 12px;
+            flex-wrap: wrap;
+            gap: 10px;
+        }
+        .category-tabs {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            flex: 1;
+        }
+        .tab {
+            padding: 7px 14px;
+            background: #f3f4f6;
+            border-radius: 20px;
+            cursor: pointer;
+            font-size: 14px;
+            transition: 0.2s;
+            user-select: none;
+            display: inline-flex;
+            align-items: center;
+            gap: 6px;
+            position: relative;
+        }
+        .tab.active {
+            background: #1d4ed8;
+            color: #fff;
+        }
+        .tab .cate-op {
+            display: none;
+            gap: 4px;
+            margin-left: 4px;
+        }
+        .tab:hover .cate-op {
+            display: inline-flex;
+        }
+        .tab .cate-op span {
+            cursor: pointer;
+            font-size: 12px;
+            opacity: 0.8;
+            width: 16px;
+            height: 16px;
+            line-height: 16px;
+            text-align: center;
+            border-radius: 50%;
+            background: rgba(255,255,255,0.2);
+        }
+        .tab .cate-op span:hover {
+            opacity: 1;
+            background: rgba(255,255,255,0.4);
+        }
+        .stats {
+            margin-top: 10px;
+            font-size: 13px;
+            color: #6b7280;
+        }
+        .fault-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+        .fault-card {
+            background: #fff;
+            border-radius: 8px;
+            padding: 14px 20px;
+            box-shadow: 0 2px 6px rgba(0,0,0,0.04);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+        .fault-title {
+            font-size: 15px;
+            color: #111827;
+            cursor: pointer;
+            flex: 1;
+        }
+        .fault-title:hover {
+            color: #1d4ed8;
+        }
+        .fault-cate-tag {
+            font-size: 12px;
+            padding: 3px 8px;
+            background: #dbeafe;
+            color: #1d4ed8;
+            border-radius: 4px;
+            margin-left: 12px;
+            font-weight: normal;
+        }
+        .fault-actions {
+            display: flex;
+            gap: 8px;
+            flex-shrink: 0;
+        }
+        /* 模态框通用 */
+        .modal-mask {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0,0,0,0.5);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 999;
+        }
+        .modal {
+            background: #fff;
+            width: 720px;
+            max-height: 90vh;
+            border-radius: 10px;
+            padding: 24px;
+            overflow-y: auto;
+        }
+        .modal.large {
+            width: 900px;
+        }
+        .modal.small {
+            width: 480px;
+        }
+        .modal h2 {
+            font-size: 18px;
+            margin-bottom: 16px;
+        }
+        .form-item {
+            margin-bottom: 14px;
+        }
+        .form-item label {
+            display: block;
+            font-size: 14px;
+            margin-bottom: 6px;
+            color: #374151;
+        }
+        .form-item input, .form-item select, .form-item textarea {
+            width: 100%;
+            padding: 8px 10px;
+            border: 1px solid #d1d5db;
+            border-radius: 6px;
+            font-size: 14px;
+            outline: none;
+            font-family: inherit;
+        }
+        .form-item textarea {
+            min-height: 80px;
+            resize: vertical;
+        }
+        .modal-footer {
+            display: flex;
+            justify-content: flex-end;
+            gap: 10px;
+            margin-top: 20px;
+        }
+        .btn-cancel {
+            background: #e5e7eb;
+            color: #374151;
+        }
+        .empty {
+            text-align: center;
+            padding: 60px 0;
+            color: #9ca3af;
+            background: #fff;
+            border-radius: 10px;
+        }
+        /* 详情弹窗样式 */
+        .detail-section {
+            margin: 14px 0;
+        }
+        .detail-section h4 {
+            font-size: 14px;
+            color: #374151;
+            margin-bottom: 8px;
+            border-left: 3px solid #1d4ed8;
+            padding-left: 8px;
+        }
+        .detail-section p, .detail-section li {
+            font-size: 14px;
+            line-height: 1.7;
+            color: #4b5563;
+        }
+        .detail-section ul {
+            padding-left: 20px;
+        }
+        pre code {
+            display: block;
+            background: #1f2937;
+            color: #f9fafb;
+            padding: 10px 14px;
+            border-radius: 6px;
+            font-size: 13px;
+            overflow-x: auto;
+            margin: 6px 0;
+            font-family: Consolas, monospace;
+        }
+        .detail-header {
+            border-bottom: 1px solid #eee;
+            padding-bottom: 12px;
+            margin-bottom: 10px;
+        }
+        .detail-header h2 {
+            margin-bottom: 6px;
+        }
+    </style>
+</head>
+<body>
+<div class="container">
+    <div class="header">
+        <h1>不动产运维故障检索知识库</h1>
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="输入故障关键词、报错信息、命令快速检索...">
+            <button class="btn btn-primary" id="addFaultBtn">+ 新增故障条目</button>
+        </div>
+        <div class="category-bar">
+            <div class="category-tabs" id="categoryTabs"></div>
+            <button class="btn btn-success btn-sm" id="addCateBtn">+ 新增分类</button>
+        </div>
+        <div class="stats" id="statsText"></div>
+    </div>
+
+    <div class="fault-list" id="faultList"></div>
+</div>
+
+<!-- 新增/编辑故障模态框 -->
+<div class="modal-mask" id="faultModal">
+    <div class="modal">
+        <h2 id="faultModalTitle">新增故障条目</h2>
+        <input type="hidden" id="editFaultId">
+        <div class="form-item">
+            <label>所属分类</label>
+            <select id="formCategory"></select>
+        </div>
+        <div class="form-item">
+            <label>检索关键词（标题）</label>
+            <input type="text" id="formKeyword" placeholder="如：子查询返回多行报错">
+        </div>
+        <div class="form-item">
+            <label>故障根因</label>
+            <textarea id="formCause"></textarea>
+        </div>
+        <div class="form-item">
+            <label>详细解决步骤（支持换行，命令单独一行）</label>
+            <textarea id="formSolution" style="min-height:140px;"></textarea>
+        </div>
+        <div class="form-item">
+            <label>应急回滚预案</label>
+            <textarea id="formRollback"></textarea>
+        </div>
+        <div class="form-item">
+            <label>长期预防措施</label>
+            <textarea id="formPrevention"></textarea>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-cancel" id="faultCancelBtn">取消</button>
+            <button class="btn btn-primary" id="faultSaveBtn">保存</button>
+        </div>
+    </div>
+</div>
+
+<!-- 故障详情模态框 -->
+<div class="modal-mask" id="detailModal">
+    <div class="modal large">
+        <div class="detail-header">
+            <h2 id="detailTitle"></h2>
+            <span class="fault-cate-tag" id="detailCate"></span>
+        </div>
+        <div class="detail-section">
+            <h4>故障根因</h4>
+            <p id="detailCause"></p>
+        </div>
+        <div class="detail-section">
+            <h4>详细解决步骤</h4>
+            <div id="detailSolution"></div>
+        </div>
+        <div class="detail-section">
+            <h4>应急回滚预案</h4>
+            <p id="detailRollback"></p>
+        </div>
+        <div class="detail-section">
+            <h4>长期预防措施</h4>
+            <p id="detailPrevention"></p>
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-cancel" id="detailCloseBtn">关闭</button>
+        </div>
+    </div>
+</div>
+
+<!-- 分类编辑模态框 -->
+<div class="modal-mask" id="cateModal">
+    <div class="modal small">
+        <h2 id="cateModalTitle">新增分类</h2>
+        <input type="hidden" id="editCateIndex">
+        <div class="form-item">
+            <label>分类名称</label>
+            <input type="text" id="formCateName" placeholder="请输入分类名称">
+        </div>
+        <div class="modal-footer">
+            <button class="btn btn-cancel" id="cateCancelBtn">取消</button>
+            <button class="btn btn-primary" id="cateSaveBtn">保存</button>
+        </div>
+    </div>
+</div>
+
+<script>
+// ========== 默认数据 ==========
+var defaultCategories = [
+    "数据库故障（PG/人大金仓/Oracle）",
+    "K3s集群与Harbor镜像仓库",
+    "东方通中间件（TongHTTPServer/TongWeb）",
+    "麒麟Linux服务器运维",
+    "Java异常与业务日志",
+    "内网网络与反向代理",
+    "不动产登记专属业务",
+    "运维台账与考核文档"
+];
+
+var defaultFaults = [
+    {id:1,category:0,keyword:"子查询返回多行报错处理",cause:"WHERE条件后使用=匹配子查询，但子查询返回多条结果，数据库抛出单行子查询返回多行异常。",solution:"1. 先单独执行子查询，确认返回行数与数据：\nSELECT * FROM 子查询表 WHERE 条件;\n\n2. 业务允许多值匹配时，将=替换为IN：\nUPDATE 主表 SET status = 1 WHERE id IN (SELECT bid FROM 关联表 WHERE ...);\n\n3. 仅需单条结果时，增加LIMIT 1限制：\nWHERE id = (SELECT id FROM 表 WHERE 条件 LIMIT 1);\n\n4. 数据重复导致多行时，增加DISTINCT去重：\nSELECT DISTINCT id FROM 表 WHERE 条件;\n\n5. 执行前开启事务测试，确认结果正确再提交：\nBEGIN;\nCOMMIT;",rollback:"事务模式下执行ROLLBACK回滚所有修改；生产环境操作前先备份关联表数据。",prevention:"编写SQL规范要求等值子查询必须校验返回行数；代码层增加子查询结果判空与数量校验。"},
+    {id:2,category:0,keyword:"数据表字段长度超限异常",cause:"入库字符串长度超过varchar/char字段定义的最大长度，触发字符串数据右截断报错。",solution:"1. 查询字段当前定义长度：\nSELECT column_name, data_type, character_maximum_length FROM information_schema.columns WHERE table_name = '表名' AND column_name = '字段名';\n\n2. 临时扩容字段长度：\nALTER TABLE 表名 ALTER COLUMN 字段名 TYPE varchar(500);\n\n3. 前端增加输入长度校验，超出禁止提交；\n4. 后端接口增加参数长度校验，超长返回提示；\n5. 确认超长原因，修复业务代码。",rollback:"ALTER TABLE可回滚，执行ALTER COLUMN改回原长度；已入库截断数据从备份表恢复。",prevention:"建表时按业务最大值1.5倍预留字段长度；前后端统一字段长度校验规则。"},
+    {id:3,category:0,keyword:"字段非空约束触发报错",cause:"NOT NULL字段未传入值，或程序逻辑遗漏赋值，违反数据库非空约束。",solution:"1. 查看表约束定义：\n\\d 表名\n\n2. 紧急恢复业务，临时允许字段为空：\nALTER TABLE 表名 ALTER COLUMN 字段名 DROP NOT NULL;\n\n3. 定位代码遗漏赋值位置，补充字段赋值逻辑；\n4. 修复后恢复非空约束：\nUPDATE 表名 SET 字段名 = '默认值' WHERE 字段名 IS NULL;\nALTER TABLE 表名 ALTER COLUMN 字段名 SET NOT NULL;",rollback:"回滚ALTER语句，恢复NOT NULL约束；异常事务直接ROLLBACK。",prevention:"梳理所有业务表必填字段清单；代码层新增参数非空校验；建表时优先设置默认值。"},
+    {id:4,category:0,keyword:"数据库连接超时、连接数耗尽",cause:"业务服务长连接未释放、连接池配置过大、突发流量导致max_connections占满。",solution:"1. 查看当前连接数与状态：\nSELECT count(*) FROM pg_stat_activity;\nSELECT state, count(*) FROM pg_stat_activity GROUP BY state;\n\n2. 杀掉空闲超过30分钟的死连接：\nSELECT pg_terminate_backend(pid) FROM pg_stat_activity WHERE state = 'idle' AND now() - state_change > interval '30 minutes';\n\n3. 临时调大最大连接数：\nALTER SYSTEM SET max_connections = 500;\nSELECT pg_reload_conf();\n\n4. 检查业务连接池配置，设置空闲连接回收时间；\n5. 优化长连接逻辑，避免连接泄露。",rollback:"调回原max_connections参数并重启；异常连接终止后业务自动重连。",prevention:"配置连接池空闲连接回收；监控连接数阈值告警；定期巡检长连接状态。"},
+    {id:5,category:0,keyword:"Velocity模板SQL转标准PG语句",cause:"Velocity模板语法、${变量}、#if循环不兼容原生PostgreSQL，无法直接执行。",solution:"1. 移除所有Velocity标签，提取最终SQL骨架；\n2. 将${变量}替换为具体参数值或预编译?占位符；\n3. 替换Oracle专属函数为PG对应函数：\n   - NVL → COALESCE\n   - SYSDATE → NOW()\n   - ROWNUM → ROW_NUMBER() OVER()\n   - TO_DATE → TO_DATE/TO_TIMESTAMP\n\n4. 使用预编译语句执行，禁止SQL字符串拼接。",rollback:"保留原始模板文件，转换错误可回退至原模板逻辑。",prevention:"统一使用MyBatis等标准ORM框架；禁止直接模板拼接SQL；上线前SQL语法校验。"},
+    {id:6,category:0,keyword:"UUID函数不存在生成主键",cause:"PostgreSQL默认未安装uuid-ossp扩展，调用uuid_generate_v4()报错函数不存在。",solution:"1. 超级用户执行安装扩展：\nCREATE EXTENSION IF NOT EXISTS \"uuid-ossp\";\n\n2. 验证扩展是否安装成功：\nSELECT uuid_generate_v4();\n\n3. 建表时设置主键默认值自动生成UUID：\nALTER TABLE 表名 ALTER COLUMN id SET DEFAULT uuid_generate_v4();\n\n4. PG13+可使用原生gen_random_uuid()：\nSELECT gen_random_uuid();",rollback:"执行DROP EXTENSION \"uuid-ossp\"; 可卸载扩展。",prevention:"数据库初始化脚本内置扩展安装语句；新库上线前统一预装常用扩展。"},
+    {id:7,category:0,keyword:"delete删除数据回滚校验方案",cause:"生产环境误删业务数据，无校验无备份导致数据丢失。",solution:"1. 删除前先执行SELECT确认删除范围：\nSELECT * FROM 表名 WHERE 删除条件;\n\n2. 开启事务执行删除，确认行数后再提交：\nBEGIN;\nDELETE FROM 表名 WHERE 删除条件;\nCOMMIT;\n-- 有误则执行 ROLLBACK;\n\n3. 删除前备份目标数据：\nCREATE TABLE 表名_bak AS SELECT * FROM 表名 WHERE 删除条件;\n\n4. 批量删除时分批次执行，每次1000条，避免长事务锁表。",rollback:"事务未提交直接ROLLBACK；已提交使用备份表恢复：INSERT INTO 原表 SELECT * FROM 备份表。",prevention:"生产环境禁止裸DELETE；所有删除操作必须走事务+备份流程；配置操作双人复核。"},
+    {id:8,category:0,keyword:"数据表重复数据去重脚本",cause:"唯一索引缺失、重复提交导致业务表出现多条完全相同的登记数据。",solution:"1. 查询重复数据：\nSELECT 业务唯一字段, count(*) FROM 表名 GROUP BY 业务唯一字段 HAVING count(*) > 1;\n\n2. 保留ID最小的一条，删除其余重复项：\nDELETE FROM 表名 WHERE id NOT IN (SELECT min(id) FROM 表名 GROUP BY 业务唯一字段);\n\n3. 删除前备份重复数据：\nCREATE TABLE 表名_dup_bak AS SELECT * FROM 表名 WHERE id NOT IN (SELECT min(id) FROM 表名 GROUP BY 业务唯一字段);\n\n4. 创建唯一索引防止再次重复：\nCREATE UNIQUE INDEX idx_表名_唯一字段 ON 表名(业务唯一字段);",rollback:"从备份表恢复删除的重复数据，再逐步清理。",prevention:"所有业务核心表建立唯一索引；接口增加幂等性校验；重复提交拦截。"},
+    {id:9,category:0,keyword:"不动产登记表死锁事务阻塞排查",cause:"两个事务反向抢占行锁、长事务未提交导致其他登记操作阻塞超时。",solution:"1. 查询当前锁等待与阻塞会话：\nSELECT pid, wait_event_type, wait_event, state, query FROM pg_stat_activity WHERE wait_event_type = 'Lock';\n\n2. 查询死锁关联的事务：\nSELECT * FROM pg_locks WHERE NOT granted;\n\n3. 杀掉阻塞源头的长事务会话：\nSELECT pg_terminate_backend(阻塞会话PID);\n\n4. 优化事务逻辑：统一更新顺序、缩短事务时长、拆分大事务。",rollback:"杀掉会话后事务自动回滚，业务重新提交即可。",prevention:"统一数据表更新顺序；设置事务超时时间；监控长事务告警。"},
+    {id:10,category:0,keyword:"索引失效查询缓慢SQL优化",cause:"前置通配符LIKE、函数作用于索引列、隐式类型转换导致索引失效。",solution:"1. 执行计划分析索引使用情况：\nEXPLAIN ANALYZE SELECT * FROM 表名 WHERE 条件;\n\n2. 常见失效场景修复：\n   - 禁用 '%xxx' 前置模糊查询，改用全文检索\n   - 避免函数作用于索引字段，改为字段范围查询\n   - 避免字符串与数字对比，统一类型\n\n3. 重建失效索引：\nREINDEX INDEX 索引名;\n\n4. 大表定期VACUUM ANALYZE更新统计信息。",rollback:"索引修改可重建恢复；SQL改写错误回退原SQL。",prevention:"慢查询日志每日巡检；SQL上线前执行计划审核；定期维护索引。"},
+    {id:11,category:0,keyword:"用户权限不足表访问拒绝",cause:"业务数据库账号缺少SELECT/INSERT/UPDATE等权限，或schema归属错误。",solution:"1. 查看当前用户权限：\n\\dp 表名\n\n2. 授予业务账号基础读写权限：\nGRANT SELECT, INSERT, UPDATE, DELETE ON 表名 TO 业务账号;\nGRANT USAGE ON SCHEMA public TO 业务账号;\n\n3. 批量授予所有表权限：\nGRANT SELECT, INSERT, UPDATE, DELETE ON ALL TABLES IN SCHEMA public TO 业务账号;\nALTER DEFAULT PRIVILEGES IN SCHEMA public GRANT SELECT, INSERT, UPDATE, DELETE ON TABLES TO 业务账号;",rollback:"执行REVOKE回收错误授予的权限。",prevention:"区分只读、读写、管理员账号；权限最小化分配；新表自动授权配置。"},
+    {id:12,category:0,keyword:"数据库磁盘占满清理日志",cause:"WAL归档日志、运行日志、审计日志长期堆积未清理，占用磁盘空间。",solution:"1. 查看磁盘占用最大的目录：\ndu -sh /pgdata/* | sort -hr\n\n2. 清理过期运行日志（保留7天）：\nfind /pgdata/log -name \"*.log\" -mtime +7 -delete\n\n3. 清理WAL归档日志使用pg_archivecleanup，严禁手动删除WAL文件；\n4. 调整日志保留参数：\nALTER SYSTEM SET log_rotation_age = '1d';\nALTER SYSTEM SET log_retention_period = '7d';\n\n5. 检查表膨胀，执行VACUUM释放空间。",rollback:"已删除日志不可恢复；WAL删除错误会导致数据库无法启动。",prevention:"配置日志自动轮转与过期清理；磁盘使用率80%告警；定期巡检表膨胀。"},
+    {id:13,category:0,keyword:"深度分页查询异常卡顿",cause:"offset过大的深度分页需要扫描跳过大量行，性能随offset指数级下降。",solution:"1. 改用游标分页（基于主键ID）：\nSELECT * FROM 表名 WHERE id < 上一页最小ID ORDER BY id DESC LIMIT 20;\n\n2. 禁止前端跳转到超深页码，限制最大翻页100页；\n3. 大数据量导出使用全量游标遍历，禁止分页循环查询；\n4. 联合索引覆盖排序字段，避免额外排序。",rollback:"改回原有分页SQL即可恢复原有逻辑。",prevention:"列表查询统一使用游标分页；限制单页最大条数；禁止无限制翻页。"},
+    {id:14,category:0,keyword:"字段NULL空值引发业务报错",cause:"数据库字段返回NULL，代码未做空值判断导致空指针、计算异常。",solution:"1. SQL查询时给NULL字段设置默认值：\nSELECT COALESCE(字段名, '默认值') AS 字段名 FROM 表名;\n\n2. 批量更新现有NULL值：\nUPDATE 表名 SET 字段名 = '默认值' WHERE 字段名 IS NULL;\n\n3. 代码层增加空值判断，禁止直接使用可能为NULL的字段；\n4. 建表时给业务字段设置默认值：\nALTER TABLE 表名 ALTER COLUMN 字段名 SET DEFAULT '默认值';",rollback:"更新NULL值可回滚为NULL；代码修改回退即可。",prevention:"所有业务字段设计时指定默认值；代码强制空值校验。"},
+    {id:15,category:0,keyword:"定时备份脚本备份失败",cause:"磁盘空间不足、数据库账号密码变更、备份目录不存在、权限不足。",solution:"1. 查看备份脚本日志，定位具体报错；\n2. 清理磁盘空间，确保剩余空间大于数据库大小1.5倍；\n3. 验证备份账号权限与密码正确性：\npsql -U 备份账号 -d 数据库名 -c \"SELECT 1;\"\n\n4. 创建备份目录并授权：\nmkdir -p /backup/pg\nchown postgres:postgres /backup/pg\n\n5. 手动执行一次备份命令验证：\npg_dump -U 备份账号 -d 数据库名 -F c -f /backup/pg/backup.dump",rollback:"使用上一期完好备份文件，不影响业务运行。",prevention:"备份结果告警；每日校验备份文件完整性；定期演练备份恢复。"},
+
+    {id:16,category:1,keyword:"k3s pod反复重启CrashLoopBackOff",cause:"程序启动异常、配置文件缺失、资源超限、存储挂载失败、镜像架构不兼容。",solution:"1. 查看Pod实时日志定位报错：\nkubectl logs -f Pod名称 -n 命名空间\n\n2. 查看Pod事件与退出码：\nkubectl describe pod Pod名称 -n 命名空间\n\n3. 常见原因处理：\n   - 退出码137：内存OOM，调大resources.limits.memory\n   - 配置文件找不到：检查ConfigMap挂载路径\n   - 存储挂载失败：验证PVC状态\n   - arm64架构：确认镜像支持arm64版本\n\n4. 回滚到上一个稳定版本镜像验证。",rollback:"kubectl rollout undo deployment/名称 -n 命名空间。",prevention:"镜像构建兼容arm64架构；上线前测试启动流程；配置Pod重启告警。"},
+    {id:17,category:1,keyword:"容器端口无法对外访问",cause:"容器内部监听127.0.0.1、Service配置错误、宿主机端口占用、防火墙拦截。",solution:"1. 进入容器内部验证端口是否监听：\nkubectl exec -it Pod名称 -n 命名空间 -- netstat -tlnp\n\n2. 若监听127.0.0.1，修改程序配置为0.0.0.0；\n3. 检查Service配置：\nkubectl get svc 服务名 -n 命名空间\n确认selector标签与Pod标签一致、端口映射正确\n\n4. 检查宿主机端口占用与防火墙规则。",rollback:"恢复原有Service配置与程序监听地址。",prevention:"容器服务统一监听0.0.0.0；部署后自动探测端口可用性。"},
+    {id:18,category:1,keyword:"arm64镜像拉取失败Harbor异常",cause:"镜像仅构建amd64版本、Harbor证书不信任、内网网络不通、账号权限不足。",solution:"1. 验证镜像是否支持arm64：\ndocker manifest inspect 镜像地址:版本\n\n2. 节点添加Harbor证书信任：\ncp harbor.crt /etc/docker/certs.d/Harbor域名/ca.crt\nsystemctl restart containerd\n\n3. 测试节点到Harbor网络连通性：\ntelnet Harbor域名 443\n\n4. 重新构建推送arm64版本镜像到Harbor。",rollback:"使用本地离线镜像导入节点应急启动。",prevention:"所有业务镜像构建双架构版本；新节点预装Harbor证书。"},
+    {id:19,category:1,keyword:"Pod内存CPU资源耗尽告警",cause:"程序内存泄漏、业务量上涨、资源配额设置过小导致OOM或CPU跑满。",solution:"1. 查看Pod实时资源占用：\nkubectl top pod Pod名称 -n 命名空间\n\n2. 临时调高资源配额：\nkubectl edit deployment 部署名 -n 命名空间\n\n3. 内存泄漏场景重启Pod临时释放：\nkubectl delete pod Pod名称 -n 命名空间\n\n4. 进入容器分析进程占用，排查内存泄漏点。",rollback:"调回原资源配额；重启Pod恢复初始状态。",prevention:"配置资源使用率80%告警；定期压测评估资源配额。"},
+    {id:20,category:1,keyword:"k3s主节点工作节点网络不通",cause:"防火墙拦截Calico端口、内网网段冲突、网络插件异常、节点时间不同步。",solution:"1. 检查节点状态：\nkubectl get nodes\n\n2. 检查Calico Pod状态：\nkubectl get pods -n kube-system | grep calico\n\n3. 放行Calico所需端口：\nfirewall-cmd --add-port=4789/udp --permanent\nfirewall-cmd --add-port=5473/tcp --permanent\nfirewall-cmd --reload\n\n4. 重启Calico网络插件：\nkubectl rollout restart daemonset calico-node -n kube-system",rollback:"恢复防火墙原有规则；回退网络插件版本。",prevention:"集群初始化前规划网段；节点防火墙端口预开放。"},
+    {id:21,category:1,keyword:"服务部署后探针失败就绪失败",cause:"健康检查接口路径错误、端口错误、启动时间不足、服务未完全启动。",solution:"1. 手动调用健康检查接口验证：\ncurl http://PodIP:端口/健康路径\n\n2. 调整探针参数：\n   - 增加initialDelaySeconds延长启动等待时间\n   - 调整periodSeconds检测周期\n   - 修改path为正确的健康接口路径\n\n3. 服务启动慢启用startupProbe；\n4. 健康接口排除鉴权校验。",rollback:"移除探针配置临时恢复服务；回退到上一版本部署。",prevention:"服务必须提供健康检查接口；上线前单独调通健康接口。"},
+    {id:22,category:1,keyword:"Harbor推送镜像报错权限问题",cause:"账号密码错误、项目无推送权限、仓库空间满、镜像标签格式错误。",solution:"1. 验证账号登录：\ndocker login Harbor域名 -u 账号\n\n2. 检查Harbor项目角色，确保具备开发者以上权限；\n3. 检查Harbor磁盘空间，清理过期镜像执行垃圾回收；\n4. 确认镜像标签格式：Harbor域名/项目名/镜像名:版本号\n5. 重新打标签并推送。",rollback:"删除推送失败的镜像标签，恢复原有本地镜像。",prevention:"区分读写与只读账号；镜像仓库空间告警。"},
+    {id:23,category:1,keyword:"容器磁盘占用过高清理方案",cause:"容器日志无限制输出、临时文件堆积、过期镜像未清理导致节点磁盘占满。",solution:"1. 查看容器磁盘占用排名：\ndocker system df -v\n\n2. 清理所有停止的容器、悬空镜像、未使用卷：\ndocker system prune -af\n\n3. 截断运行中容器日志：\ntruncate -s 0 /var/lib/docker/containers/*/*-json.log\n\n4. 配置日志大小限制（daemon.json）：\n\"log-driver\": \"json-file\",\n\"log-opts\": {\"max-size\": \"100m\", \"max-file\": \"3\"}",rollback:"日志清理不可恢复；镜像删除后可重新构建推送。",prevention:"所有容器配置日志轮转限制；节点磁盘使用率告警。"},
+    {id:24,category:1,keyword:"k3s etcd异常集群状态异常",cause:"节点磁盘IO过高、etcd数据损坏、证书过期、节点断网导致集群不可用。",solution:"1. 检查etcd成员状态：\nkubectl get endpoints kube-etcd -n kube-system -o yaml\n\n2. 检查etcd Pod日志：\nkubectl logs -n kube-system etcd-节点名\n\n3. 证书过期则更新etcd证书；\n4. 数据损坏使用快照恢复；\n5. 单节点异常可移除节点后重新加入集群。",rollback:"从etcd快照恢复到上一个健康时间点。",prevention:"每日定时etcd快照备份；监控etcd健康状态。"},
+
+    {id:25,category:2,keyword:"80/82/85端口转发443 HTTPS配置",cause:"多HTTP端口需统一跳转HTTPS，缺少完整监听与反向代理配置。",solution:"1. 编辑TongHTTPServer配置文件conf/ths.xml；\n2. 新增443 HTTPS监听并配置证书；\n3. 配置80/82/85端口301强制跳转443；\n4. 配置443反向代理到后端服务；\n5. 重载配置生效：\n./ths.sh reload",rollback:"备份原配置文件，异常时替换回原配置并重载。",prevention:"所有新站点默认配置HTTPS；证书到期前提前更换。"},
+    {id:26,category:2,keyword:"proxy_pass反向代理502/404报错",cause:"后端服务宕机、代理地址写错、路径拼接异常、端口不通。",solution:"1. 手动测试后端服务连通性：\ncurl http://后端IP:端口/路径\n\n2. 检查proxy_pass路径末尾斜杠拼接规则；\n3. 后端宕机则重启后端业务服务；\n4. 检查防火墙是否放行中间件到后端的端口；\n5. 调整代理超时参数。",rollback:"注释新增代理配置，恢复原有访问规则。",prevention:"代理配置后必须测试接口连通性；后端服务健康监控。"},
+    {id:27,category:2,keyword:"HTTPS证书加载失败无法访问",cause:"证书路径错误、证书文件损坏、证书与密钥不匹配、证书过期。",solution:"1. 查看中间件错误日志logs/error.log；\n2. 验证证书与密钥MD5是否匹配：\nopenssl x509 -noout -modulus -in 证书.crt | md5sum\nopenssl rsa -noout -modulus -in 密钥.key | md5sum\n\n3. 验证证书有效期：\nopenssl x509 -in 证书.crt -noout -dates\n\n4. 更换有效证书后重载中间件。",rollback:"换回旧证书文件；临时关闭HTTPS改用HTTP应急。",prevention:"证书到期前30天告警；更换证书先在测试环境验证。"},
+    {id:28,category:2,keyword:"中间件进程意外关闭",cause:"内存溢出OOM、端口冲突、系统资源不足、配置错误启动失败。",solution:"1. 查看系统日志与中间件日志：\ntail -f logs/ths.log\ndmesg | grep -i oom\n\n2. OOM杀掉则调大JVM堆内存；\n3. 端口冲突查找占用进程并处理：\nnetstat -tlnp | grep 占用端口\n\n4. 配置错误回退到上一版配置文件；\n5. 启动中间件并配置进程守护。",rollback:"恢复原有配置与JVM参数，重启进程。",prevention:"配置进程监控与自动拉起；中间件资源使用率告警。"},
+    {id:29,category:2,keyword:"请求405方法不允许报错排查",cause:"静态目录不支持POST请求、后端接口方法不匹配、代理限制请求方法。",solution:"1. 确认接口请求方式与后端定义是否一致；\n2. 静态资源路径禁止POST提交，调整前端请求地址；\n3. 中间件配置允许所有请求方法；\n4. 增加OPTIONS跨域预检支持。",rollback:"回滚最近修改的路由与方法配置。",prevention:"前后端联调统一接口方法；接口变更同步更新文档。"},
+    {id:30,category:2,keyword:"静态资源访问失败403/404",cause:"资源目录路径错误、文件权限不足、路由拦截覆盖静态路径。",solution:"1. 确认静态资源真实目录绝对路径；\n2. 配置静态资源目录映射与访问权限；\n3. 修改文件目录权限：\nchown -R ths:ths /opt/static\nchmod -R 755 /opt/static\n\n4. 调整代理规则优先级，静态路径不转发到后端。",rollback:"恢复原静态目录配置与权限。",prevention:"静态资源目录统一规划；部署后验证资源可访问性。"},
+    {id:31,category:2,keyword:"连接超时后端服务转发失败",cause:"后端服务卡顿、网络延迟高、代理超时时间设置过短。",solution:"1. 测试后端接口响应耗时：\ncurl -w \"%{time_total}\" http://后端地址/接口\n\n2. 调大代理连接与读取超时；\n3. 网络延迟高排查内网链路；\n4. 后端服务性能问题优化数据库与业务逻辑；\n5. 多后端节点配置负载均衡与故障转移。",rollback:"恢复原有超时参数；切换到备用后端节点。",prevention:"接口响应耗时监控；超时参数按业务场景合理配置。"},
+    {id:32,category:2,keyword:"修改配置后不生效重载方案",cause:"仅修改文件未执行重载、配置语法错误、缓存未清理。",solution:"1. 先校验配置文件语法正确性：\n./ths.sh -t\n\n2. 执行平滑重载：\n./ths.sh reload\n\n3. 重载无效则执行重启：\n./ths.sh restart\n\n4. 清理浏览器缓存与中间件静态缓存；\n5. 确认修改的是正确实例的配置文件。",rollback:"替换回备份的原配置文件并重载。",prevention:"修改配置前先备份；修改后先校验再重载。"},
+    {id:33,category:2,keyword:"多域名多端口监听配置",cause:"多个域名共用端口、不同业务需不同端口监听，缺少虚拟主机配置。",solution:"1. 同端口多域名基于ServerName区分虚拟主机；\n2. 不同端口新增Listen监听与对应VirtualHost；\n3. 每个虚拟主机单独配置反向代理与证书；\n4. 重载配置生效并验证各域名访问。",rollback:"注释新增的虚拟主机与监听配置，重载恢复。",prevention:"域名配置按站点拆分文件；新增域名后全量测试访问。"},
+
+    {id:34,category:3,keyword:"服务器内存占用过高一键清理",cause:"PageCache缓存堆积、僵尸进程、Java内存泄漏导致内存使用率高。",solution:"1. 查看内存占用详情：\nfree -h\ntop\n\n2. 安全清理缓存：\nsync && echo 3 > /proc/sys/vm/drop_caches\n\n3. 查找并杀掉无主僵尸进程：\nps -ef | grep defunct\nkill -9 僵尸进程PID\n\n4. Java进程内存高分析堆内存，调整JVM参数；\n5. 真实内存泄漏需重启对应业务服务。",rollback:"缓存清理不可回退；进程误杀可重启服务恢复。",prevention:"配置内存使用率告警；定期巡检业务进程内存趋势。"},
+    {id:35,category:3,keyword:"tcpdump抓包安装与端口抓包命令",cause:"内网环境未预装抓包工具，需要定位网络报文异常。",solution:"1. 麒麟系统yum安装：\nyum install -y tcpdump\n\n2. 抓取指定端口的进出报文：\ntcpdump -i eth0 port 8080 -nn -vv\n\n3. 抓取指定IP与端口保存到文件：\ntcpdump -i eth0 host 192.168.1.100 and port 443 -w /tmp/capture.pcap\n\n4. 读取抓包文件：\ntcpdump -r /tmp/capture.pcap -nn",rollback:"yum remove tcpdump卸载工具，恢复环境。",prevention:"核心服务器预装tcpdump等网络排查工具；故障优先抓包定位。"},
+    {id:36,category:3,keyword:"端口被占用查找进程并处理",cause:"旧服务进程残留、异常进程占用业务端口，导致新服务启动失败。",solution:"1. 查找占用端口的进程PID：\nnetstat -tlnp | grep 端口号\nss -tlnp | grep 端口号\nlsof -i :端口号\n\n2. 查看进程详情确认是否可终止：\nps -ef | grep 进程PID\n\n3. 确认是废弃进程后终止：\nkill 进程PID\nkill -9 进程PID\n\n4. 验证端口释放后启动目标服务。",rollback:"误杀进程可重新启动对应服务。",prevention:"服务下线后确认进程与端口完全释放。"},
+    {id:37,category:3,keyword:"服务开机自启失效",cause:"systemd配置错误、脚本无执行权限、启动顺序依赖未配置。",solution:"1. 查看服务开机自启状态：\nsystemctl is-enabled 服务名\n\n2. 检查service配置文件，确认ExecStart与User正确；\n3. 添加执行权限：\nchmod +x 启动脚本路径\n\n4. 重新加载并设置开机自启：\nsystemctl daemon-reload\nsystemctl enable 服务名\n\n5. 重启服务器验证自启效果。",rollback:"恢复原有service配置文件，取消开机自启。",prevention:"服务部署后重启验证自启；自启服务配置依赖项与超时时间。"},
+    {id:38,category:3,keyword:"文件权限导致程序读取失败",cause:"配置文件、日志目录属主错误、权限不足，导致业务程序无法读写。",solution:"1. 查看文件目录权限与属主：\nls -l 文件路径\nls -ld 目录路径\n\n2. 修改文件目录属主：\nchown -R 运行用户:用户组 /opt/业务目录\n\n3. 统一目录755、文件644权限：\nfind /opt/业务目录 -type d -exec chmod 755 {} \\;\nfind /opt/业务目录 -type f -exec chmod 644 {} \\;\n\n4. 可执行脚本单独赋予执行权限。",rollback:"恢复原权限与属主配置。",prevention:"业务目录统一用户权限；部署脚本自动设置正确权限。"},
+    {id:39,category:3,keyword:"磁盘inode满空间爆满排查",cause:"海量小文件耗尽inode索引节点，磁盘还有空间但无法写入新文件。",solution:"1. 查看inode使用率：\ndf -i\n\n2. 查找小文件最多的目录：\nfind /路径 -type f | wc -l\n\n3. 清理无用的小文件：\nfind /tmp -type f -mtime +7 -delete\nfind /var/log -name \"*.log.*\" -mtime +30 -delete\n\n4. 大量小文件目录迁移到独立分区；\n5. 程序优化为合并写入。",rollback:"删除文件不可恢复，确认无用再清理。",prevention:"inode使用率监控；定期清理临时小文件。"},
+    {id:40,category:3,keyword:"内网环境时间同步极简方案",cause:"服务器时间不一致导致日志时序错乱、区块链验证失败、集群异常。",solution:"1. 选择一台内网服务器作为时间源，其他服务器同步它；\n2. 单次手动同步时间：\nntpdate 内网时间源IP\n# 无ntpdate用date手动设置\ndate -s \"2026-08-06 12:00:00\"\n\n3. 配置定时任务每小时同步一次：\ncrontab -e\n0 * * * * /usr/sbin/ntpdate 内网时间源IP && hwclock -w\n\n4. 验证时间同步结果：date",rollback:"删除定时任务，恢复原有时间配置。",prevention:"所有服务器配置内网时间同步；时间偏差告警。"},
+    {id:41,category:3,keyword:"shell脚本运行报错",cause:"Windows换行符、缺少执行权限、路径错误、语法错误。",solution:"1. 赋予脚本执行权限：\nchmod +x 脚本.sh\n\n2. 修复Windows换行符^M问题：\nsed -i 's/\\r$//' 脚本.sh\n\n3. 检查脚本语法错误：\nbash -n 脚本.sh\n\n4. 调试模式运行看详细报错：\nbash -x 脚本.sh\n\n5. 脚本内使用绝对路径，避免相对路径异常。",rollback:"从备份恢复原始脚本文件。",prevention:"Linux环境编写脚本；脚本上线前语法校验。"},
+    {id:42,category:3,keyword:"防火墙端口放行访问拦截",cause:"firewalld未放行业务端口，外部无法访问服务。",solution:"1. 查看当前放行端口：\nfirewall-cmd --list-ports\n\n2. 放行指定TCP端口：\nfirewall-cmd --add-port=8080/tcp --permanent\nfirewall-cmd --reload\n\n3. 批量放行端口段：\nfirewall-cmd --add-port=8000-9000/tcp --permanent\n\n4. 验证端口可访问：\ntelnet 服务器IP 端口",rollback:"firewall-cmd --remove-port=8080/tcp --permanent。",prevention:"业务端口清单统一管理；新服务上线同步开放防火墙端口。"},
+
+    {id:43,category:4,keyword:"Java空指针异常根因与处理",cause:"对象未初始化、数据库返回NULL、调用null对象的方法/属性。",solution:"1. 根据异常堆栈定位报错类与行号；\n2. 对可能为null的对象增加非空判断；\n3. 使用Optional处理空值：\nString value = Optional.ofNullable(obj).map(Obj::getValue).orElse(\"默认值\");\n\n4. 数据库查询字段设置默认值，避免返回null；\n5. 入参校验，禁止null参数传入核心方法。",rollback:"回滚代码到上一稳定版本，重新发布。",prevention:"代码静态检查空指针风险；所有返回值做空值校验。"},
+    {id:44,category:4,keyword:"数组越界参数类型不匹配报错",cause:"下标超过数组长度、前端传参类型与后端接收类型不一致。",solution:"1. 数组越界处理：访问前判断下标范围、使用增强for循环、检查数组初始化长度；\n2. 参数类型不匹配处理：前后端统一字段类型、后端增加类型校验与异常捕获、统一序列化格式；\n3. 根据异常堆栈定位具体字段修复。",rollback:"回退代码版本，恢复原有参数定义。",prevention:"接口入参统一校验；数组访问前长度判断。"},
+    {id:45,category:4,keyword:"接口调用超时远程调用失败",cause:"下游服务宕机、内网网络卡顿、超时时间设置过短、下游性能慢。",solution:"1. 检查下游服务是否存活，宕机则重启；\n2. 测试服务间网络延迟：\nping 下游服务IP\ntelnet 下游IP 端口\n\n3. 调大Feign/HttpClient超时时间；\n4. 配置熔断降级策略，超时返回默认结果；\n5. 优化下游服务接口性能。",rollback:"恢复原超时配置；切换到备用服务节点。",prevention:"服务调用配置超时与熔断；下游服务可用性监控。"},
+    {id:46,category:4,keyword:"不动产登记接口抛出异常堆栈",cause:"表单参数异常、数据库事务报错、文件上传失败、业务规则校验不通过。",solution:"1. 提取异常堆栈中Caused by后的核心异常信息；\n2. 定位报错位置，区分参数/数据库/业务逻辑异常；\n3. 参数异常：校验必填字段、格式、长度，修正前端传参；\n4. 数据库异常：参考数据库故障分类对应处理；\n5. 业务规则异常：补充校验提示，引导用户修正信息。",rollback:"回滚最近发布的业务代码版本；异常事务数据库自动回滚。",prevention:"接口异常完整日志记录；核心业务链路全量埋点。"},
+    {id:47,category:4,keyword:"项目启动失败加载类失败",cause:"Jar包缺失、依赖冲突、JDK版本不兼容、类路径错误。",solution:"1. 查看启动日志，定位缺失的类名；\n2. 检查Maven依赖，补齐缺失的Jar包；\n3. 依赖冲突处理：\n   - mvn dependency:tree 查看依赖树\n   - 排除冲突版本，统一依赖版本\n\n4. 确认JDK版本与编译版本一致；\n5. 清理本地仓库缓存重新打包：\nmvn clean package -U",rollback:"回退依赖修改，使用上一版可启动的依赖配置。",prevention:"统一依赖版本管理；上线前本地启动验证。"},
+    {id:48,category:4,keyword:"请求参数过长请求体超限",cause:"中间件、应用服务器限制请求体最大大小，大表单、文件上传触发超限。",solution:"1. 调整SpringBoot请求体限制；\n2. 调整东方通中间件请求体限制：\nLimitRequestBody 104857600\n\n3. 大文件上传改用分片上传；\n4. 精简表单提交冗余字段。",rollback:"恢复原请求体大小限制。",prevention:"评估业务最大请求体合理设置；大文件统一分片上传。"},
+
+    {id:49,category:5,keyword:"ping通但是端口不通",cause:"服务器防火墙、安全组拦截端口，目标服务未启动，中间网络设备ACL限制。",solution:"1. 目标服务器检查服务与端口监听状态：\nnetstat -tlnp | grep 端口\n\n2. 目标服务器防火墙放行端口：\nfirewall-cmd --add-port=端口/tcp --permanent\nfirewall-cmd --reload\n\n3. 检查云服务器安全组、物理防火墙ACL；\n4. 源端测试连通性：\ntelnet 目标IP 端口\nnc -zv 目标IP 端口\n\n5. 仍不通则tcpdump抓包定位拦截节点。",rollback:"移除防火墙放行规则，恢复原有安全策略。",prevention:"业务端口清单统一规划；新服务同步开通网络策略。"},
+    {id:50,category:5,keyword:"反向代理后获取不到真实IP",cause:"反向代理未透传客户端IP，后端读取的是代理服务器地址。",solution:"1. 东方通/THS配置转发请求头：\nProxyPreserveHost On\nRequestHeader set X-Forwarded-For %{REMOTE_ADDR}s\nRequestHeader set X-Real-IP %{REMOTE_ADDR}s\n\n2. 后端服务配置读取代理头；\n3. 代码中从X-Forwarded-For获取真实IP；\n4. 多级代理需每一层都透传真实IP。",rollback:"移除请求头配置，恢复原有代理逻辑。",prevention:"所有反向代理默认透传真实IP；日志记录客户端真实IP。"},
+    {id:51,category:5,keyword:"HTTP强制跳转HTTPS配置",cause:"站点需要全站HTTPS，HTTP访问需自动重定向到HTTPS。",solution:"1. 配置80端口301跳转：\n<VirtualHost port=\"80\">\n    ServerName 域名\n    Redirect permanent / https://域名/\n</VirtualHost>\n\n2. 配置HSTS强制浏览器使用HTTPS；\n3. 重载配置并验证跳转效果。",rollback:"注释跳转规则，恢复HTTP访问。",prevention:"新站点默认启用HTTPS强制跳转；证书到期前提前更换。"},
+    {id:52,category:5,keyword:"抓包分析请求异常报文",cause:"请求超时、重复发包、报文残缺、响应异常，需定位网络层面根因。",solution:"1. 服务端抓取指定IP与端口报文：\ntcpdump -i eth0 host 客户端IP and port 8080 -w /tmp/req.pcap -s 0\n\n2. 客户端同时抓包，对比两端时序；\n3. 分析三次握手、丢包重传、HTTP完整报文；\n4. 丢包重传排查网络链路；服务慢优化后端性能。",rollback:"停止抓包，删除抓包文件即可。",prevention:"核心接口部署APM监控；网络质量定期巡检。"},
+
+    {id:53,category:6,keyword:"存量房转移预告登记业务接口报错",cause:"房源产权状态异常、必填材料缺失、限购校验不通过、数据表锁阻塞。",solution:"1. 查询房源当前产权状态与抵押查封情况；\n2. 校验必填材料是否齐全，补齐缺失字段；\n3. 限购校验不通过的提示用户不符合条件；\n4. 数据表阻塞参考死锁排查方案处理；\n5. 业务规则异常调整登记流程，先解押/解封再办理。",rollback:"回滚未提交的登记事务；撤销错误的登记流程。",prevention:"登记前前置校验房源状态；必填项前端拦截。"},
+    {id:54,category:6,keyword:"异议登记数据库写入失败",cause:"该不动产存在有效异议登记不可重复提交、字段长度超限、唯一约束冲突。",solution:"1. 查询现有有效异议登记记录；\n2. 存在有效异议则不可重复登记，提示用户；\n3. 字段超限参考字段长度扩容方案；\n4. 唯一约束冲突参考重复数据去重方案；\n5. 修正数据后重新提交。",rollback:"回滚写入失败的事务，不影响原有数据。",prevention:"提交前校验是否存在有效异议；接口幂等性设计。"},
+    {id:55,category:6,keyword:"法院查封期房登记程序异常",cause:"查封房源禁止转移登记、查封参数格式错误、期房权属状态不匹配。",solution:"1. 校验房源查封状态；\n2. 有效查封房源禁止办理转移、抵押登记，业务流程拦截；\n3. 法院文书字段长度超限则扩容字段；\n4. 期房权属状态异常核实项目备案信息；\n5. 解封后再办理对应登记业务。",rollback:"回滚异常登记事务，恢复房源原始状态。",prevention:"所有登记业务前置查封校验；查封数据与法院同步更新。"},
+    {id:56,category:6,keyword:"不动产区块链日志写入失败",cause:"区块链节点网络不通、日志字段缺失、接口超时、节点共识异常。",solution:"1. 测试区块链节点接口连通性：\ncurl http://区块链节点IP:端口/health\n\n2. 检查日志必填字段是否完整，补齐缺失字段；\n3. 调大区块链接口调用超时时间；\n4. 节点异常切换备用节点；\n5. 失败日志存入本地消息表，异步重试写入。",rollback:"区块链写入失败不影响主业务，本地日志补录即可。",prevention:"区块链日志异步解耦；失败自动重试机制。"},
+    {id:57,category:6,keyword:"登记表单字段校验失败",cause:"权利性质、抵押期限等字段格式不符合数据库与业务规则要求。",solution:"1. 对照不动产业务字段规范核对格式；\n2. 前端增加格式校验，不符合禁止提交；\n3. 后端二次校验，返回明确错误提示；\n4. 枚举类字段限定可选值范围；\n5. 修正字段值后重新提交登记。",rollback:"校验失败不会入库，无需数据回滚。",prevention:"制定统一字段规范；前后端共用校验规则。"},
+    {id:58,category:6,keyword:"抵押期限字段入库异常",cause:"时间格式错误、结束时间早于起始时间、日期超出数据库支持范围。",solution:"1. 校验起止时间逻辑，结束时间必须晚于起始时间；\n2. 统一时间格式为yyyy-MM-dd HH:mm:ss；\n3. 指定格式日期转换函数入库；\n4. 前端日期控件限制可选范围；\n5. 后端增加起止时间逻辑校验。",rollback:"回滚异常入库事务，修正后重新提交。",prevention:"前后端统一日期格式；抵押期限逻辑强制校验。"},
+
+    {id:59,category:7,keyword:"故障处理后生成标准化运维台账",cause:"手动编写台账效率低、格式不统一、关键信息遗漏。",solution:"1. 按标准结构整理故障信息：时间、现象、根因、处置步骤、整改措施、责任人；\n2. 录入运维台账系统或Excel归档；\n3. 同步更新知识库对应故障条目；\n4. 重大故障组织复盘会议。",rollback:"台账内容可根据实际情况修正调整。",prevention:"故障处理完毕24小时内完成台账归档；定期复盘典型故障。"},
+    {id:60,category:7,keyword:"等保整改工作汇报素材",cause:"缺少等保整改过程、成果、落地成效的系统性文字材料。",solution:"1. 从身份鉴别、访问控制、安全审计、入侵防范、数据完整性、资源控制六个维度整理；\n2. 附整改前后对比、配置截图、验证结果；\n3. 量化整改成效：漏洞修复率、策略覆盖率；\n4. 剩余未整改项列出计划与时间节点。",rollback:"汇报材料可根据实际情况调整修改。",prevention:"整改过程留存文档与截图；定期更新等保合规状态。"},
+    {id:61,category:7,keyword:"AI工具运维岗位自评材料",cause:"考核需要体现AI工具在运维工作中的应用成果与价值。",solution:"1. 梳理AI应用场景：故障排查、脚本编写、知识库建设、文档生成；\n2. 量化成效：排查时长缩短比例、脚本编写效率提升、知识库条目数量；\n3. 后续规划：深化AI在自动化运维、预警预判中的应用。",rollback:"自评材料可根据考核要求调整内容。",prevention:"日常记录AI工具使用场景；定期沉淀应用成果。"}
+];
+
+// ========== 全局变量 ==========
+var currentCategory = -1; // -1 表示全部
+var categories = [];
+var faultData = [];
+
+// ========== 初始化 ==========
+window.onload = function() {
+    initData();
+    renderAll();
+    bindGlobalEvents();
+};
+
+function initData() {
+    try {
+        var localCate = localStorage.getItem("faultCategories");
+        var localFault = localStorage.getItem("faultLibrary");
+
+        if (localCate && localCate !== "") {
+            categories = JSON.parse(localCate);
+        } else {
+            categories = deepCopy(defaultCategories);
+        }
+
+        if (localFault && localFault !== "") {
+            faultData = JSON.parse(localFault);
+        } else {
+            faultData = deepCopy(defaultFaults);
+        }
+    } catch(e) {
+        categories = deepCopy(defaultCategories);
+        faultData = deepCopy(defaultFaults);
+    }
+    saveToLocal();
+}
+
+function saveToLocal() {
+    try {
+        localStorage.setItem("faultCategories", JSON.stringify(categories));
+        localStorage.setItem("faultLibrary", JSON.stringify(faultData));
+    } catch(e) {}
+}
+
+function deepCopy(obj) {
+    return JSON.parse(JSON.stringify(obj));
+}
+
+function renderAll() {
+    renderCategoryTabs();
+    renderFaultList();
+    renderCategorySelect();
+}
+
+// ========== 分类渲染与操作 ==========
+function renderCategoryTabs() {
+    var tabs = document.getElementById("categoryTabs");
+    var html = '<div class="tab ' + (currentCategory === -1 ? 'active' : '') + '" data-cate="-1">全部</div>';
+
+    for (var i = 0; i < categories.length; i++) {
+        html += '<div class="tab ' + (currentCategory === i ? 'active' : '') + '" data-cate="' + i + '">' +
+            categories[i] +
+            '<span class="cate-op">' +
+                '<span class="cate-edit" data-idx="' + i + '" title="编辑">✎</span>' +
+                '<span class="cate-del" data-idx="' + i + '" title="删除">✕</span>' +
+            '</span>' +
+        '</div>';
+    }
+    tabs.innerHTML = html;
+
+    // 切换分类
+    var tabEls = tabs.querySelectorAll(".tab");
+    for (var i = 0; i < tabEls.length; i++) {
+        tabEls[i].onclick = function(e) {
+            if (e.target.className.indexOf("cate-edit") > -1 || e.target.className.indexOf("cate-del") > -1) {
+                return;
+            }
+            var idx = parseInt(this.getAttribute("data-cate"));
+            currentCategory = idx;
+            renderAll();
+        };
+    }
+
+    // 编辑分类
+    var editBtns = tabs.querySelectorAll(".cate-edit");
+    for (var j = 0; j < editBtns.length; j++) {
+        editBtns[j].onclick = function(e) {
+            e.stopPropagation();
+            var idx = parseInt(this.getAttribute("data-idx"));
+            openCateModal(idx);
+        };
+    }
+
+    // 删除分类
+    var delBtns = tabs.querySelectorAll(".cate-del");
+    for (var k = 0; k < delBtns.length; k++) {
+        delBtns[k].onclick = function(e) {
+            e.stopPropagation();
+            var idx = parseInt(this.getAttribute("data-idx"));
+            deleteCategory(idx);
+        };
+    }
+}
+
+function openCateModal(idx) {
+    if (idx === undefined || idx === null || isNaN(idx)) {
+        document.getElementById("cateModalTitle").textContent = "新增分类";
+        document.getElementById("editCateIndex").value = "";
+        document.getElementById("formCateName").value = "";
+    } else {
+        document.getElementById("cateModalTitle").textContent = "编辑分类";
+        document.getElementById("editCateIndex").value = idx;
+        document.getElementById("formCateName").value = categories[idx];
+    }
+    document.getElementById("cateModal").style.display = "flex";
+}
+
+function saveCategory() {
+    var name = document.getElementById("formCateName").value.trim();
+    if (!name) {
+        alert("分类名称不能为空");
+        return;
+    }
+    var idx = document.getElementById("editCateIndex").value;
+    if (idx === "") {
+        categories.push(name);
+    } else {
+        categories[parseInt(idx)] = name;
+    }
+    saveToLocal();
+    closeCateModal();
+    renderAll();
+}
+
+function deleteCategory(idx) {
+    if (!confirm("删除分类后，该分类下的故障条目将变为未分类，确定删除吗？")) {
+        return;
+    }
+    // 将该分类下的故障分类置为第一个可用分类，或保留索引由前端处理
+    for (var i = 0; i < faultData.length; i++) {
+        if (faultData[i].category === idx) {
+            faultData[i].category = categories.length > 1 ? 0 : -1;
+        } else if (faultData[i].category > idx) {
+            faultData[i].category = faultData[i].category - 1;
+        }
+    }
+    categories.splice(idx, 1);
+    if (currentCategory === idx || currentCategory >= categories.length) {
+        currentCategory = -1;
+    }
+    saveToLocal();
+    renderAll();
+}
+
+function closeCateModal() {
+    document.getElementById("cateModal").style.display = "none";
+}
+
+// ========== 故障列表渲染 ==========
+function renderFaultList() {
+    var keyword = document.getElementById("searchInput").value.trim().toLowerCase();
+    var list = document.getElementById("faultList");
+    var stats = document.getElementById("statsText");
+
+    var filtered = [];
+    for (var i = 0; i < faultData.length; i++) {
+        var item = faultData[i];
+        var matchCate = currentCategory === -1 || item.category === currentCategory;
+        var matchKey = keyword === "" ||
+            item.keyword.toLowerCase().indexOf(keyword) > -1 ||
+            item.cause.toLowerCase().indexOf(keyword) > -1 ||
+            item.solution.toLowerCase().indexOf(keyword) > -1;
+        if (matchCate && matchKey) {
+            filtered.push(item);
+        }
+    }
+
+    stats.textContent = "当前显示 " + filtered.length + " 条故障，总计 " + faultData.length + " 条，共 " + categories.length + " 个分类";
+
+    if (filtered.length === 0) {
+        list.innerHTML = '<div class="empty">未找到匹配的故障条目</div>';
+        return;
+    }
+
+    var html = "";
+    for (var k = 0; k < filtered.length; k++) {
+        var item = filtered[k];
+        var cateName = categories[item.category] || "未分类";
+        html += '<div class="fault-card">' +
+            '<div class="fault-title" data-id="' + item.id + '">' +
+                item.keyword +
+                '<span class="fault-cate-tag">' + cateName + '</span>' +
+            '</div>' +
+            '<div class="fault-actions">' +
+                '<button class="btn btn-edit" data-id="' + item.id + '">编辑</button>' +
+                '<button class="btn btn-delete" data-id="' + item.id + '">删除</button>' +
+            '</div>' +
+        '</div>';
+    }
+    list.innerHTML = html;
+
+    // 标题点击查看详情
+    var titles = list.querySelectorAll(".fault-title");
+    for (var m = 0; m < titles.length; m++) {
+        titles[m].onclick = function() {
+            var id = parseInt(this.getAttribute("data-id"));
+            showDetail(id);
+        };
+    }
+
+    // 编辑按钮
+    var editBtns = list.querySelectorAll(".btn-edit");
+    for (var n = 0; n < editBtns.length; n++) {
+        editBtns[n].onclick = function() {
+            var id = parseInt(this.getAttribute("data-id"));
+            openFaultModal(id);
+        };
+    }
+
+    // 删除按钮
+    var delBtns = list.querySelectorAll(".btn-delete");
+    for (var p = 0; p < delBtns.length; p++) {
+        delBtns[p].onclick = function() {
+            var id = parseInt(this.getAttribute("data-id"));
+            deleteFault(id);
+        };
+    }
+}
+
+// ========== 详情弹窗 ==========
+function showDetail(id) {
+    var item = null;
+    for (var i = 0; i < faultData.length; i++) {
+        if (faultData[i].id === id) {
+            item = faultData[i];
+            break;
+        }
+    }
+    if (!item) return;
+
+    document.getElementById("detailTitle").textContent = item.keyword;
+    document.getElementById("detailCate").textContent = categories[item.category] || "未分类";
+    document.getElementById("detailCause").innerHTML = formatText(item.cause);
+    document.getElementById("detailSolution").innerHTML = formatSolution(item.solution);
+    document.getElementById("detailRollback").innerHTML = formatText(item.rollback);
+    document.getElementById("detailPrevention").innerHTML = formatText(item.prevention);
+
+    document.getElementById("detailModal").style.display = "flex";
+}
+
+function closeDetailModal() {
+    document.getElementById("detailModal").style.display = "none";
+}
+
+// ========== 故障增删改 ==========
+function openFaultModal(id) {
+    if (id === undefined || id === null || isNaN(id)) {
+        document.getElementById("faultModalTitle").textContent = "新增故障条目";
+        document.getElementById("editFaultId").value = "";
+        document.getElementById("formCategory").value = categories[0] || "";
+        document.getElementById("formKeyword").value = "";
+        document.getElementById("formCause").value = "";
+        document.getElementById("formSolution").value = "";
+        document.getElementById("formRollback").value = "";
+        document.getElementById("formPrevention").value = "";
+    } else {
+        var item = null;
+        for (var i = 0; i < faultData.length; i++) {
+            if (faultData[i].id === id) {
+                item = faultData[i];
+                break;
+            }
+        }
+        if (!item) return;
+        document.getElementById("faultModalTitle").textContent = "编辑故障条目";
+        document.getElementById("editFaultId").value = id;
+        document.getElementById("formCategory").value = categories[item.category] || "";
+        document.getElementById("formKeyword").value = item.keyword;
+        document.getElementById("formCause").value = item.cause;
+        document.getElementById("formSolution").value = item.solution;
+        document.getElementById("formRollback").value = item.rollback;
+        document.getElementById("formPrevention").value = item.prevention;
+    }
+    document.getElementById("faultModal").style.display = "flex";
+}
+
+function saveFault() {
+    var id = document.getElementById("editFaultId").value;
+    var cateName = document.getElementById("formCategory").value;
+    var cateIdx = categories.indexOf(cateName);
+    if (cateIdx === -1) cateIdx = 0;
+
+    var keyword = document.getElementById("formKeyword").value.trim();
+    var cause = document.getElementById("formCause").value.trim();
+    var solution = document.getElementById("formSolution").value.trim();
+    var rollback = document.getElementById("formRollback").value.trim();
+    var prevention = document.getElementById("formPrevention").value.trim();
+
+    if (!keyword || !cause || !solution) {
+        alert("关键词、故障根因、解决步骤为必填项");
+        return;
+    }
+
+    if (id) {
+        for (var i = 0; i < faultData.length; i++) {
+            if (faultData[i].id === parseInt(id)) {
+                faultData[i].category = cateIdx;
+                faultData[i].keyword = keyword;
+                faultData[i].cause = cause;
+                faultData[i].solution = solution;
+                faultData[i].rollback = rollback;
+                faultData[i].prevention = prevention;
+                break;
+            }
+        }
+    } else {
+        var newId = 1;
+        if (faultData.length > 0) {
+            var maxId = faultData[0].id;
+            for (var j = 0; j < faultData.length; j++) {
+                if (faultData[j].id > maxId) maxId = faultData[j].id;
+            }
+            newId = maxId + 1;
+        }
+        faultData.push({
+            id: newId,
+            category: cateIdx,
+            keyword: keyword,
+            cause: cause,
+            solution: solution,
+            rollback: rollback,
+            prevention: prevention
+        });
+    }
+
+    saveToLocal();
+    closeFaultModal();
+    renderAll();
+}
+
+function deleteFault(id) {
+    if (!confirm("确定要删除该故障条目吗？")) {
+        return;
+    }
+    var newData = [];
+    for (var i = 0; i < faultData.length; i++) {
+        if (faultData[i].id !== id) {
+            newData.push(faultData[i]);
+        }
+    }
+    faultData = newData;
+    saveToLocal();
+    renderFaultList();
+}
+
+function closeFaultModal() {
+    document.getElementById("faultModal").style.display = "none";
+}
+
+// 分类下拉框
+function renderCategorySelect() {
+    var select = document.getElementById("formCategory");
+    var html = "";
+    for (var i = 0; i < categories.length; i++) {
+        html += '<option value="' + categories[i] + '">' + categories[i] + '</option>';
+    }
+    select.innerHTML = html;
+}
+
+// ========== 工具函数 ==========
+function formatText(text) {
+    return text.replace(/\n/g, "<br>");
+}
+
+function formatSolution(text) {
+    var lines = text.split("\n");
+    var html = "<ul>";
+    var inCode = false;
+    var codeBuffer = "";
+
+    for (var i = 0; i < lines.length; i++) {
+        var trimmed = lines[i].trim();
+        if (trimmed === "") continue;
+
+        var isCommand = /^(SELECT|ALTER|DELETE|UPDATE|CREATE|DROP|GRANT|REVOKE|BEGIN|COMMIT|ROLLBACK|VACUUM|REINDEX|EXPLAIN|pg_|kubectl|docker|find|chmod|chown|systemctl|firewall-cmd|curl|telnet|ps|netstat|ss|yum|mvn|date|crontab|tcpdump|openssl|sync|kill|#|\$|\.\/)/i.test(trimmed);
+
+        if (isCommand) {
+            if (!inCode) {
+                inCode = true;
+                codeBuffer = trimmed;
+            } else {
+                codeBuffer += "\n" + trimmed;
+            }
+        } else {
+            if (inCode) {
+                html += "<pre><code>" + escapeHtml(codeBuffer) + "</code></pre>";
+                inCode = false;
+                codeBuffer = "";
+            }
+            html += "<li>" + escapeHtml(trimmed) + "</li>";
+        }
+    }
+
+    if (inCode) {
+        html += "<pre><code>" + escapeHtml(codeBuffer) + "</code></pre>";
+    }
+
+    html += "</ul>";
+    return html;
+}
+
+function escapeHtml(text) {
+    var div = document.createElement("div");
+    div.appendChild(document.createTextNode(text));
+    return div.innerHTML;
+}
+
+// ========== 全局事件绑定 ==========
+function bindGlobalEvents() {
+    // 搜索
+    document.getElementById("searchInput").oninput = function() {
+        renderFaultList();
+    };
+
+    // 新增故障按钮
+    document.getElementById("addFaultBtn").onclick = function() {
+        openFaultModal();
+    };
+
+    // 新增分类按钮
+    document.getElementById("addCateBtn").onclick = function() {
+        openCateModal();
+    };
+
+    // 故障模态框按钮
+    document.getElementById("faultCancelBtn").onclick = function() {
+        closeFaultModal();
+    };
+    document.getElementById("faultSaveBtn").onclick = function() {
+        saveFault();
+    };
+
+    // 详情模态框关闭
+    document.getElementById("detailCloseBtn").onclick = function() {
+        closeDetailModal();
+    };
+
+    // 分类模态框按钮
+    document.getElementById("cateCancelBtn").onclick = function() {
+        closeCateModal();
+    };
+    document.getElementById("cateSaveBtn").onclick = function() {
+        saveCategory();
+    };
+
+    // 点击遮罩关闭模态框
+    document.getElementById("faultModal").onclick = function(e) {
+        if (e.target === this) closeFaultModal();
+    };
+    document.getElementById("detailModal").onclick = function(e) {
+        if (e.target === this) closeDetailModal();
+    };
+    document.getElementById("cateModal").onclick = function(e) {
+        if (e.target === this) closeCateModal();
+    };
+}
+</script>
+</body>
+</html>
